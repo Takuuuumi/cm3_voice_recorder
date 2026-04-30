@@ -1,0 +1,69 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*.tmp
+*.bak
+*.Bak
+*.orig
+
+# Quartus generated files
+db/
+incremental_db/
+output_files/
+*.qws
+*.rpt
+*.summary
+*.smsg
+*.jdi
+*.pin
+*.sof
+*.pof
+*.jic
+
+# Questa / ModelSim generated files
+work/
+work_*/
+transcript
+modelsim.ini
+vsim.wlf
+*.wlf
+*.vcd
+*.vstf
+*.ucdb
+*.log
+**/sim/tmp_*.do
+
+# Keil / ARM compiler generated files
+software/**/*.axf
+software/**/*.bin
+software/**/*.hex
+software/**/*.map
+software/**/*.lst
+software/**/*.lnp
+software/**/*.htm
+software/**/*.build_log.htm
+software/**/*.dep
+software/**/*.d
+software/**/*.o
+software/**/*.crf
+software/**/*.iex
+software/**/*.scvd
+software/**/JLinkLog.txt
+software/**/JLinkSettings.ini
+software/**/*.uvguix.*
+software/**/*.uvguix
+software/**/*.uvoptx
+software/**/mps2/
+
+# Captured/generated audio data
+*.wav
+record_*.txt
+SaveWindows*.TXT
+
+# Keep project source/config files such as:
+#   *.qpf, *.qsf, *.sdc
+#   *.uvprojx, *.sct, *.ld, makefile
+#   image.hex used by the FPGA/simulation flow

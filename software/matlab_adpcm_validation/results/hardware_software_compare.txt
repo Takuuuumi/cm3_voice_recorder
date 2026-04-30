@@ -1,0 +1,32 @@
+Hardware/Software ADPCM comparison
+Input file: C:\Users\takuumi\Desktop\xiaofang.wav
+Target sample rate: 16000 Hz
+Block align: 256 bytes
+
+[Full-file comparison]
+Samples: 3729780
+Blocks : 7386
+SW bytes  : 1890816
+RTL bytes : 1890816
+Exact match: true
+SW decoded SNR : 29.004 dB
+RTL decoded SNR: 29.004 dB
+
+[1-second hardware-profile comparison]
+Samples: 16000
+Blocks : 32
+SW bytes  : 8192
+RTL bytes : 8192
+Exact match: true
+
+[Testbench vector cross-check]
+PCM vector: 9 samples of 0x1000
+Expected first 5 bytes from tb_voice_peripherals.v: 00 10 00 00 00
+Observed first 5 bytes from MATLAB encoder      : 00 10 00 00 00
+Exact match: true
+
+Generated compare files:
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_rtl_model_ima_adpcm.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_rtl_model_decoded.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_hw_profile_1s_rtl_model_ima_adpcm.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_hw_profile_1s_rtl_model_decoded.wav

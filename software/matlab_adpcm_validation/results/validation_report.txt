@@ -1,0 +1,22 @@
+MATLAB software validation for xiaofang.wav
+Input file: C:\Users\takuumi\Desktop\xiaofang.wav
+Original sample rate: 96000 Hz
+Target sample rate: 16000 Hz
+Input samples after resample/mono: 3729780
+IMA block align: 256 bytes
+IMA samples per block: 505
+Encoded blocks (full file): 7386
+PCM bytes (full file): 7459560
+ADPCM bytes (full file): 1890816
+Compression ratio (PCM/ADPCM): 3.945
+Decoded SNR: 29.004 dB
+Decoded MAE: 192.120 LSB
+IMA WAV re-read by MATLAB: true
+
+Generated files:
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_mono_16k_pcm.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_ima_adpcm.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_ima_decoded.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_hw_profile_1s_ima_adpcm.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_hw_profile_1s_decoded.wav
+  D:\soc\w8\task11r22_smt\task11r22\software\matlab_adpcm_validation\results\xiaofang_validation_plot.png
