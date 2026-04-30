@@ -40,7 +40,7 @@
 #define DMA_ALIGN         REG32(DMA_BASE + 0x10)
 
 #define SAMPLE_RATE       16000U
-#define RECORD_SECONDS    8U
+#define RECORD_SECONDS    600U
 /* #define SIM_SHORT_RECORD  1 */
 #ifdef SIM_SHORT_RECORD
 #define TARGET_SAMPLES    505U
@@ -53,6 +53,9 @@
 #define IMA_BLOCK_ALIGN   256U
 #define IMA_SAMPLES_BLOCK (((IMA_BLOCK_ALIGN - 4U) * 2U) + 1U)
 #define TARGET_BLOCKS     ((TARGET_SAMPLES + IMA_SAMPLES_BLOCK - 1U) / IMA_SAMPLES_BLOCK)
+#define TARGET_DATA_BYTES (TARGET_BLOCKS * IMA_BLOCK_ALIGN)
+#define CAPTURE_MEM_BYTES (8U * 1024U * 1024U)
+#define FLASH_CAPACITY_BYTES (8U * 1024U * 1024U)
 #define SPI_PAGE_SIZE     256U
 #define SPI_SECTOR_SIZE   4096U
 /* Keep all three disabled for clean WAV byte-stream export over UART. */
@@ -430,6 +433,18 @@ int main(void)
   SPI_DIV = 3U;
   spi_cs(1);
 #endif
+  if ((DMA_CAPACITY < TARGET_DATA_BYTES) ||
+      (CAPTURE_MEM_BYTES < TARGET_DATA_BYTES) ||
+      ((FLASH_CAPACITY_BYTES - WAV_HEADER_BYTES) < TARGET_DATA_BYTES)) {
+#if ENABLE_UART_LOG
+    printf("Capacity error target_bytes=%lu dma_capacity=%lu\r\n",
+           (unsigned long)TARGET_DATA_BYTES,
+           (unsigned long)DMA_CAPACITY);
+#endif
+    while (1) {
+    }
+  }
+
   left_energy = i2s_probe_energy(0);
   right_energy = i2s_probe_energy(1);
   capture_channel = (right_energy > left_energy) ? 1U : 0U;

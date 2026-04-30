@@ -116,6 +116,70 @@ module tb_ahb_sdram_controller_selftest;
     end
   endtask
 
+  task ahb_read_word_back_to_back;
+    input [31:0] addr0;
+    input [31:0] addr1;
+    output [31:0] data0;
+    output [31:0] data1;
+    integer timeout;
+    begin
+      timeout = 0;
+      while (!hreadyout && timeout < 10000) begin
+        timeout = timeout + 1;
+        @(posedge clk);
+      end
+      if (!hreadyout) begin
+        $display("AHB not ready before back-to-back read addr0=%08x addr1=%08x", addr0, addr1);
+        $fatal(1);
+      end
+
+      @(posedge clk);
+      hsel <= 1'b1;
+      htrans <= 2'b10;
+      hwrite <= 1'b0;
+      hsize <= 3'b010;
+      haddr <= addr0;
+      @(posedge clk);
+      hsel <= 1'b0;
+      htrans <= 2'b00;
+
+      @(posedge clk);
+      timeout = 0;
+      while (!hreadyout && timeout < 10000) begin
+        timeout = timeout + 1;
+        @(posedge clk);
+      end
+      if (!hreadyout) begin
+        $display("AHB first back-to-back read timeout addr0=%08x", addr0);
+        $fatal(1);
+      end
+
+      #1;
+      data0 = hrdata;
+      hsel <= 1'b1;
+      htrans <= 2'b10;
+      hwrite <= 1'b0;
+      hsize <= 3'b010;
+      haddr <= addr1;
+      @(posedge clk);
+      hsel <= 1'b0;
+      htrans <= 2'b00;
+
+      @(posedge clk);
+      timeout = 0;
+      while (!hreadyout && timeout < 10000) begin
+        timeout = timeout + 1;
+        @(posedge clk);
+      end
+      if (!hreadyout) begin
+        $display("AHB second back-to-back read timeout addr1=%08x", addr1);
+        $fatal(1);
+      end
+      #1;
+      data1 = hrdata;
+    end
+  endtask
+
   initial begin
     repeat (8) @(posedge clk);
     rst_n = 1'b1;
@@ -153,12 +217,38 @@ module tb_ahb_sdram_controller_selftest;
       end
     end
 
+    ahb_write_word(32'h204b_3ffc, 32'h1357_9bdf);
+    ahb_read_word(32'h204b_3ffc, got);
+    if (got !== 32'h1357_9bdf) begin
+      $display("SELFTEST MISMATCH HIGH_MID got=%08x exp=13579bdf", got);
+      errors = errors + 1;
+    end
+
+    ahb_write_word(32'h2080_fffc, 32'h2468_ace0);
+    ahb_read_word(32'h2080_fffc, got);
+    if (got !== 32'h2468_ace0) begin
+      $display("SELFTEST MISMATCH HIGH_END got=%08x exp=2468ace0", got);
+      errors = errors + 1;
+    end
+
+    ahb_write_word(32'h204b_3ff8, 32'h89ab_cdef);
+    ahb_write_word(32'h2080_fffc, 32'h7654_3210);
+    ahb_read_word_back_to_back(32'h204b_3ff8, 32'h2080_fffc, got, exp);
+    if (got !== 32'h89ab_cdef) begin
+      $display("SELFTEST MISMATCH B2B0 got=%08x exp=89abcdef", got);
+      errors = errors + 1;
+    end
+    if (exp !== 32'h7654_3210) begin
+      $display("SELFTEST MISMATCH B2B1 got=%08x exp=76543210", exp);
+      errors = errors + 1;
+    end
+
     if (errors != 0) begin
       $display("AHB_SDRAM_CONTROLLER_SELFTEST_FAIL errors=%0d", errors);
       $fatal(1);
     end
 
-    $display("AHB_SDRAM_CONTROLLER_SELFTEST_PASS words=1024");
+    $display("AHB_SDRAM_CONTROLLER_SELFTEST_PASS words=1024 high_boundary=2 back_to_back=1");
     $finish;
   end
 
@@ -233,7 +323,7 @@ module simple_sdram16_model (
   inout  wire [15:0] dq
 );
   reg [12:0] active_row [0:3];
-  reg [15:0] mem [0:65535];
+  reg [15:0] mem [0:4194303];
   reg [15:0] dq_out = 16'h0000;
   reg        dq_oe = 1'b0;
   reg [2:0]  dq_hold_count = 3'd0;
@@ -250,8 +340,6 @@ module simple_sdram16_model (
       active_row[i] = 13'h0000;
     for (i = 0; i < 4; i = i + 1)
       read_pipe_data[i] = 16'h0000;
-    for (i = 0; i < 65536; i = i + 1)
-      mem[i] = 16'h0000;
   end
 
   function integer word_index;
@@ -259,7 +347,7 @@ module simple_sdram16_model (
     input [12:0] row;
     input [12:0] col_addr;
     begin
-      word_index = {bank[1], row[2:0], bank[0], col_addr[9:0]};
+      word_index = {row[10:0], bank[0], col_addr[9:0]};
     end
   endfunction
 

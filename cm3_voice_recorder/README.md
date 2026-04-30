@@ -35,7 +35,7 @@ the DE10-Lite MAX 10 device.
 
 | Base | Size | Purpose |
 | --- | --- | --- |
-| 0x2001_0000 | 64 KB | DMA-style captured ADPCM byte window |
+| 0x2001_0000 | 8 MB | DMA-style captured ADPCM byte window |
 
 The current hardware data path is `INMP441 -> I2S capture -> IMA-ADPCM encoder
 -> capture DMA buffer window`. CPU firmware no longer reads ADPCM bytes from
@@ -46,14 +46,18 @@ capture, wraps the result with a WAV header, and writes the file to an
 external W25Q-compatible SPI flash.
 
 This implementation preserves the scheme-3 software flow while using an
-internal 64 KB capture buffer as the storage backend. The next hardware step to
-match the final target architecture is to swap this backend for a board-level
-SDRAM controller without changing the firmware-side capture flow.
+8 MB board-SDRAM capture window as the storage backend. The default firmware
+capture limit is 10 minutes at 16 kHz IMA-ADPCM, which produces about 4.87 MB
+of WAV data including the header.
 
-The default clip length is 1 second so the supplied RTL simulation can finish
-in reasonable time; increase `RECORD_SECONDS` in
-`software/cm3_voice_recorder/voice_recorder.c` if you want a longer recording
-on hardware.
+The default UART export baud rate is 230400. Use the same baud rate in
+`receive_wav_matlab.m` and in any serial terminal used for raw WAV capture.
+At 230400 baud the 10-minute WAV stream takes about 3.5 minutes to transfer
+after recording and flash writeback complete.
+
+For full SoC simulation, build the firmware with `SIM_SHORT_RECORD` so the
+test completes quickly. Hardware builds use `RECORD_SECONDS = 600` in
+`software/cm3_voice_recorder/voice_recorder.c`.
 
 ## Build And Simulate
 

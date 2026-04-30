@@ -44,12 +44,14 @@
 #define TRUE 1
 #define FALSE 0
 
+#define UART_BAUD_RATE 230400U
+
 #define FPGA_IMAGE
 
 #ifdef FPGA_IMAGE
 void UartStdOutInit(void)
 {
-    CM3DS_MPS2_UART0->BAUDDIV = SystemCoreClock / 38400;  // 38400 at 25MHz
+    CM3DS_MPS2_UART0->BAUDDIV = SystemCoreClock / UART_BAUD_RATE;
 
     CM3DS_MPS2_UART0->CTRL = ((1ul <<  0) |              /* TX enable */
                               (1ul <<  1) );             /* RX enable */

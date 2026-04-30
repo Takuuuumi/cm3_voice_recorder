@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
 module tb_uart_io;
+  localparam [31:0] UART_BAUDDIV_230400_AT_12P5M = 32'd54;
+
   reg         clk;
   reg         rst_n;
   reg         psel;
@@ -163,7 +165,7 @@ module tb_uart_io;
     rst_n = 1'b1;
     repeat (4) @(posedge clk);
 
-    apb_write(12'h010, 32'd16);
+    apb_write(12'h010, UART_BAUDDIV_230400_AT_12P5M);
     apb_write(12'h008, 32'h0000_0003);
     apb_read(12'h010, rdata);
     $display("UART debug bauddiv=%08x", rdata);
@@ -207,8 +209,8 @@ module tb_uart_io;
       $fatal;
     end
 
-    $display("UART_IO_TEST_PASS tx=%02x rx=%02x txint=%0b rxint=%0b",
-             tx_byte, rx_byte, txint, rxint);
+    $display("UART_IO_TEST_PASS bauddiv=%0d tx=%02x rx=%02x txint=%0b rxint=%0b",
+             UART_BAUDDIV_230400_AT_12P5M, tx_byte, rx_byte, txint, rxint);
     #100;
     $finish;
   end

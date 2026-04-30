@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module apb_audio_dma_master #(
-  parameter MEM_BYTES   = 65536,
+  parameter MEM_BYTES   = 8388608,
   parameter BLOCK_ALIGN = 256,
   parameter BASE_ADDR   = 32'h2001_0000
 ) (
@@ -44,7 +44,7 @@ module apb_audio_dma_master #(
 
   reg        enable;
   reg        overflow;
-  reg [16:0] wr_byte_addr;
+  reg [23:0] wr_byte_addr;
   reg [15:0] wr_block_count;
   reg        state;
   reg        write_issued;
@@ -55,7 +55,7 @@ module apb_audio_dma_master #(
 
   wire apb_wr = PSEL & PENABLE & PWRITE;
   wire full   = (wr_byte_addr == MEM_BYTES);
-  wire [31:0] next_addr_full = BASE_ADDR + wr_byte_addr;
+  wire [31:0] next_addr_full = BASE_ADDR + {8'h00, wr_byte_addr};
   wire [1:0] next_addr_lsb = next_addr_full[1:0];
 
   assign PREADY    = 1'b1;
@@ -78,7 +78,7 @@ module apb_audio_dma_master #(
   always @(*) begin
     case (PADDR[5:2])
       4'h0: PRDATA = {28'h0, full, overflow, STREAM_READY, enable};
-      4'h1: PRDATA = {15'h0, wr_byte_addr};
+      4'h1: PRDATA = {8'h0, wr_byte_addr};
       4'h2: PRDATA = {16'h0, wr_block_count};
       4'h3: PRDATA = MEM_BYTES;
       4'h4: PRDATA = BLOCK_ALIGN;
@@ -90,7 +90,7 @@ module apb_audio_dma_master #(
     if (!PRESETn) begin
       enable         <= 1'b0;
       overflow       <= 1'b0;
-      wr_byte_addr   <= 17'd0;
+      wr_byte_addr   <= 24'd0;
       wr_block_count <= 16'd0;
       state          <= S_IDLE;
       write_issued   <= 1'b0;
@@ -101,7 +101,7 @@ module apb_audio_dma_master #(
       if (apb_wr && (PADDR[5:2] == 4'h0)) begin
         enable <= PWDATA[0];
         if (PWDATA[1]) begin
-          wr_byte_addr   <= 17'd0;
+          wr_byte_addr   <= 24'd0;
           wr_block_count <= 16'd0;
         end
         if (PWDATA[2])
@@ -131,7 +131,7 @@ module apb_audio_dma_master #(
           if (!write_issued) begin
             write_issued <= 1'b1;
           end else if (HREADYOUT) begin
-            wr_byte_addr <= wr_byte_addr + 17'd1;
+            wr_byte_addr <= wr_byte_addr + 24'd1;
             if (stream_last_r)
               wr_block_count <= wr_block_count + 16'd1;
             stream_last_r <= 1'b0;

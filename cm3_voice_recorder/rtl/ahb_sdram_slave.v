@@ -27,14 +27,16 @@ module ahb_sdram_slave (
   output wire        DRAM_WE_N
 );
 
+  wire [31:0] sdram_offset = HADDR - 32'h2001_0000;
+
 `ifdef SIMULATION
-  localparam integer SIM_MEM_BYTES = 65536;
+  localparam integer SIM_MEM_BYTES = 8388608;
 
   reg [7:0] sim_mem [0:SIM_MEM_BYTES-1];
   integer sim_i;
 
   wire        ahb_req_sim = HSEL & HREADY & HTRANS[1];
-  wire [15:0] sim_addr    = HADDR[15:0];
+  wire [22:0] sim_addr    = sdram_offset[22:0];
 
   assign HRESP      = 2'b00;
   assign HREADYOUT  = 1'b1;
@@ -59,24 +61,24 @@ module ahb_sdram_slave (
       if (HWRITE) begin
         case (HSIZE)
           3'b000: begin
-            if (sim_addr < SIM_MEM_BYTES)
+            if (sdram_offset < SIM_MEM_BYTES)
               sim_mem[sim_addr] <= HWDATA[{HADDR[1:0], 3'b000} +: 8];
           end
           3'b001: begin
-            if (sim_addr < SIM_MEM_BYTES)
+            if (sdram_offset < SIM_MEM_BYTES)
               sim_mem[sim_addr] <= HWDATA[{HADDR[1], 4'b0000} +: 8];
-            if ((sim_addr + 16'd1) < SIM_MEM_BYTES)
-              sim_mem[sim_addr + 16'd1] <= HWDATA[{HADDR[1], 4'b0000} + 8 +: 8];
+            if ((sdram_offset + 32'd1) < SIM_MEM_BYTES)
+              sim_mem[sim_addr + 23'd1] <= HWDATA[{HADDR[1], 4'b0000} + 8 +: 8];
           end
           default: begin
-            if (sim_addr < SIM_MEM_BYTES)
+            if (sdram_offset < SIM_MEM_BYTES)
               sim_mem[sim_addr] <= HWDATA[7:0];
-            if ((sim_addr + 16'd1) < SIM_MEM_BYTES)
-              sim_mem[sim_addr + 16'd1] <= HWDATA[15:8];
-            if ((sim_addr + 16'd2) < SIM_MEM_BYTES)
-              sim_mem[sim_addr + 16'd2] <= HWDATA[23:16];
-            if ((sim_addr + 16'd3) < SIM_MEM_BYTES)
-              sim_mem[sim_addr + 16'd3] <= HWDATA[31:24];
+            if ((sdram_offset + 32'd1) < SIM_MEM_BYTES)
+              sim_mem[sim_addr + 23'd1] <= HWDATA[15:8];
+            if ((sdram_offset + 32'd2) < SIM_MEM_BYTES)
+              sim_mem[sim_addr + 23'd2] <= HWDATA[23:16];
+            if ((sdram_offset + 32'd3) < SIM_MEM_BYTES)
+              sim_mem[sim_addr + 23'd3] <= HWDATA[31:24];
           end
         endcase
       end else begin
@@ -90,15 +92,15 @@ module ahb_sdram_slave (
             endcase
           end
           3'b001: begin
-            if ((sim_addr + 16'd1) < SIM_MEM_BYTES)
-              HRDATA <= {16'h0, sim_mem[sim_addr + 16'd1], sim_mem[sim_addr]};
+            if ((sdram_offset + 32'd1) < SIM_MEM_BYTES)
+              HRDATA <= {16'h0, sim_mem[sim_addr + 23'd1], sim_mem[sim_addr]};
             else
               HRDATA <= 32'h0000_0000;
           end
           default: begin
-            if ((sim_addr + 16'd3) < SIM_MEM_BYTES)
-              HRDATA <= {sim_mem[sim_addr + 16'd3], sim_mem[sim_addr + 16'd2],
-                         sim_mem[sim_addr + 16'd1], sim_mem[sim_addr]};
+            if ((sdram_offset + 32'd3) < SIM_MEM_BYTES)
+              HRDATA <= {sim_mem[sim_addr + 23'd3], sim_mem[sim_addr + 23'd2],
+                         sim_mem[sim_addr + 23'd1], sim_mem[sim_addr]};
             else
               HRDATA <= 32'h0000_0000;
           end
@@ -208,7 +210,7 @@ module ahb_sdram_slave (
       case (state)
         S_IDLE: begin
           if (ahb_req) begin
-            req_addr_word <= HADDR[16:1];
+            req_addr_word <= sdram_offset[25:1];
             req_addr_lsb  <= HADDR[1:0];
             req_size      <= HSIZE;
             state         <= HWRITE ? S_WDATA : S_READ_LO;
@@ -326,7 +328,7 @@ module ahb_sdram_slave (
 
         S_READ_DONE: begin
           if (ahb_req) begin
-            req_addr_word <= HADDR[16:1];
+            req_addr_word <= sdram_offset[25:1];
             req_addr_lsb  <= HADDR[1:0];
             req_size      <= HSIZE;
             state         <= HWRITE ? S_WDATA : S_READ_LO;

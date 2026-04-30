@@ -10,9 +10,12 @@ function receive_wav_matlab()
 % the header, then saves the exact binary bytes to D:\downloads.
 
 port = "COM5";
-baud = 38400;
-timeoutSeconds = 30;
+baud = 230400;
 outputDir = "D:\downloads";
+maxWavBytes = 8 * 1024 * 1024;
+chunkBytes = 4096;
+pollSeconds = 0.05;
+receiveIdleTimeoutSeconds = 10;
 
 % Release a serial object left behind by the old script version.
 try
@@ -41,50 +44,75 @@ if ~any(availablePorts == port)
 end
 
 try
-    s = serialport(port, baud, "Timeout", timeoutSeconds);
+    s = serialport(port, baud, "Timeout", 1);
     flush(s);
 
-    disp("Waiting for RIFF header. Start/reset the board now.");
+    disp("Waiting for serial data and RIFF header. Start/reset the board now.");
 
     riff = uint8('RIFF');
-    window = uint8([]);
+    stash = uint8([]);
+    waitTimer = tic;
 
     while true
-        b = uint8(read(s, 1, "uint8"));
-        b = b(:).';
-        window = [window, b]; %#ok<AGROW>
-        if numel(window) > 4
-            window = window(end-3:end);
-        end
-        if numel(window) == 4 && all(window == riff)
-            break;
+        available = s.NumBytesAvailable;
+        if available > 0
+            bytes = uint8(read(s, available, "uint8"));
+            stash = [stash, bytes(:).']; %#ok<AGROW>
+
+            idx = strfind(stash, riff);
+            if ~isempty(idx)
+                stash = stash(idx(1) + numel(riff):end);
+                break;
+            end
+
+            if numel(stash) > 3
+                stash = stash(end-2:end);
+            end
+        else
+            pause(pollSeconds);
+            if toc(waitTimer) >= 30
+                disp("Still waiting for serial data...");
+                waitTimer = tic;
+            end
         end
     end
 
-    sizeBytes = uint8(read(s, 4, "uint8"));
-    sizeBytes = sizeBytes(:).';
+    [sizeBytes, stash] = takeBytes(s, stash, 4, receiveIdleTimeoutSeconds, pollSeconds);
     riffSize = uint32(sizeBytes(1)) + ...
                bitshift(uint32(sizeBytes(2)), 8) + ...
                bitshift(uint32(sizeBytes(3)), 16) + ...
                bitshift(uint32(sizeBytes(4)), 24);
     totalBytes = double(riffSize) + 8;
 
-    if totalBytes < 12 || totalBytes > 1024 * 1024
+    if totalBytes < 12 || totalBytes > maxWavBytes
         error("Invalid WAV size from RIFF header: %u bytes", totalBytes);
     end
 
     disp("RIFF found. Expecting " + totalBytes + " bytes...");
 
-    remaining = totalBytes - 8;
-    payload = uint8(read(s, remaining, "uint8"));
-    payload = payload(:).';
-    data = [riff, sizeBytes, payload];
-
     fid = fopen(outFile, "wb");
     if fid < 0
         error("Cannot open output file: %s", outFile);
     end
-    fwrite(fid, data, "uint8");
+    fwrite(fid, [riff, sizeBytes], "uint8");
+
+    remaining = totalBytes - 8;
+    received = 8;
+    lastPercent = -1;
+    while remaining > 0
+        n = min(chunkBytes, remaining);
+        [payload, stash] = takeBytes(s, stash, n, receiveIdleTimeoutSeconds, pollSeconds);
+        fwrite(fid, payload, "uint8");
+        remaining = remaining - numel(payload);
+        received = received + numel(payload);
+
+        percent = floor(100 * received / totalBytes);
+        if percent >= lastPercent + 5
+            disp("Received " + received + " / " + totalBytes + " bytes (" + percent + "%)");
+            lastPercent = percent;
+        end
+    end
+
     fclose(fid);
     fid = -1;
 
@@ -92,7 +120,7 @@ try
 
     disp("Saved WAV:");
     disp(outFile);
-    disp("Bytes: " + numel(data));
+    disp("Bytes: " + totalBytes);
 catch ME
     if exist("fid", "var") && fid >= 0
         fclose(fid);
@@ -103,4 +131,31 @@ catch ME
     rethrow(ME);
 end
 
+end
+
+function [data, stash] = takeBytes(s, stash, count, idleTimeoutSeconds, pollSeconds)
+data = uint8([]);
+idleTimer = tic;
+
+while numel(data) < count
+    if ~isempty(stash)
+        n = min(count - numel(data), numel(stash));
+        data = [data, stash(1:n)]; %#ok<AGROW>
+        stash = stash(n + 1:end);
+        idleTimer = tic;
+        continue;
+    end
+
+    available = s.NumBytesAvailable;
+    if available > 0
+        bytes = uint8(read(s, available, "uint8"));
+        stash = bytes(:).';
+        idleTimer = tic;
+    else
+        if toc(idleTimer) > idleTimeoutSeconds
+            error("Serial stopped before the WAV file was complete. Missing %u bytes.", count - numel(data));
+        end
+        pause(pollSeconds);
+    end
+end
 end

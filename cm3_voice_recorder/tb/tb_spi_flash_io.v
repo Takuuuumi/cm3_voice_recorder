@@ -221,6 +221,56 @@ module tb_spi_flash_io;
       $fatal;
     end
 
+    // Verify high 24-bit addresses used by the 10-minute WAV image.
+    U_FLASH.mem[24'h4a3000] = 8'h00;
+    apb_write(12'h000, 32'h1);
+    spi_xfer(8'h06, rx0);
+    apb_write(12'h000, 32'h3);
+
+    apb_write(12'h000, 32'h1);
+    spi_xfer(8'h20, rx0);
+    spi_xfer(8'h4a, rx1);
+    spi_xfer(8'h30, rx2);
+    spi_xfer(8'h00, rx3);
+    apb_write(12'h000, 32'h3);
+
+    if (U_FLASH.mem[24'h4a3000] != 8'hff) begin
+      $display("SPI high-sector erase mismatch: %02x", U_FLASH.mem[24'h4a3000]);
+      $fatal;
+    end
+
+    apb_write(12'h000, 32'h1);
+    spi_xfer(8'h06, rx0);
+    apb_write(12'h000, 32'h3);
+
+    apb_write(12'h000, 32'h1);
+    spi_xfer(8'h02, rx0);
+    spi_xfer(8'h4a, rx1);
+    spi_xfer(8'h3f, rx2);
+    spi_xfer(8'hfc, rx3);
+    spi_xfer(8'ha5, rx4);
+    spi_xfer(8'h5a, rx5);
+    apb_write(12'h000, 32'h3);
+
+    apb_write(12'h000, 32'h1);
+    spi_xfer(8'h03, rx0);
+    spi_xfer(8'h4a, rx1);
+    spi_xfer(8'h3f, rx2);
+    spi_xfer(8'hfc, rx3);
+    spi_xfer(8'hff, rx4);
+    spi_xfer(8'hff, rx5);
+    spi_xfer(8'hff, rx6);
+    spi_xfer(8'hff, rx7);
+    apb_write(12'h000, 32'h3);
+
+    if (!(((rx4 == 8'ha5) && (rx5 == 8'h5a)) ||
+          ((rx5 == 8'ha5) && (rx6 == 8'h5a)) ||
+          ((rx6 == 8'ha5) && (rx7 == 8'h5a)))) begin
+      $display("SPI high-address readback mismatch: %02x %02x %02x %02x",
+               rx4, rx5, rx6, rx7);
+      $fatal;
+    end
+
     $display("SPI_FLASH_IO_TEST_PASS jedec=%02x/%02x/%02x/%02x/%02x/%02x/%02x/%02x read=%02x/%02x/%02x/%02x/%02x/%02x prog=%02x/%02x",
              rx1, rx2, rx3, rx4, rx5, rx6, rx7, rx8,
              rx4, rx5, rx6, rx7, rx8, rx9,

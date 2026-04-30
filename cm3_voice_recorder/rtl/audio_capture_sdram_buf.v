@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module audio_capture_sdram_buf #(
-  parameter MEM_BYTES   = 65536,
+  parameter MEM_BYTES   = 8388608,
   parameter BLOCK_ALIGN = 256
 ) (
   input  wire        HCLK,
@@ -54,7 +54,7 @@ module audio_capture_sdram_buf #(
 
   reg               enable;
   reg               overflow;
-  reg [16:0]        wr_byte_addr;
+  reg [23:0]        wr_byte_addr;
   reg [15:0]        wr_block_count;
 
   reg [1:0]         state;
@@ -72,6 +72,7 @@ module audio_capture_sdram_buf #(
   wire              apb_wr = PSEL & PENABLE & PWRITE;
   wire              full = (wr_byte_addr == MEM_BYTES);
   wire              ahb_req = HSEL & HREADY & HTRANS[1] & ~HWRITE;
+  wire [31:0]       ahb_offset = HADDR - 32'h2001_0000;
 
   wire [15:0]       avs_readdata;
   wire              avs_readdatavalid;
@@ -133,7 +134,7 @@ module audio_capture_sdram_buf #(
   always @(*) begin
     case (PADDR[5:2])
       4'h0: PRDATA = {28'h0, full, overflow, CAPTURE_READY, enable};
-      4'h1: PRDATA = {15'h0, wr_byte_addr};
+      4'h1: PRDATA = {8'h0, wr_byte_addr};
       4'h2: PRDATA = {16'h0, wr_block_count};
       4'h3: PRDATA = MEM_BYTES;
       4'h4: PRDATA = BLOCK_ALIGN;
@@ -145,7 +146,7 @@ module audio_capture_sdram_buf #(
     if (!PRESETn) begin
       enable         <= 1'b0;
       overflow       <= 1'b0;
-      wr_byte_addr   <= 17'd0;
+      wr_byte_addr   <= 24'd0;
       wr_block_count <= 16'd0;
       state          <= S_IDLE;
       avs_read_r     <= 1'b0;
@@ -165,7 +166,7 @@ module audio_capture_sdram_buf #(
       if (apb_wr && (PADDR[5:2] == 4'h0)) begin
         enable <= PWDATA[0];
         if (PWDATA[1]) begin
-          wr_byte_addr   <= 17'd0;
+          wr_byte_addr   <= 24'd0;
           wr_block_count <= 16'd0;
         end
         if (PWDATA[2])
@@ -178,12 +179,12 @@ module audio_capture_sdram_buf #(
       case (state)
         S_IDLE: begin
           if (CAPTURE_VALID && CAPTURE_READY) begin
-            req_addr_word <= wr_byte_addr[16:1];
+            req_addr_word <= wr_byte_addr[23:1];
             req_byte_en   <= wr_byte_addr[0] ? 2'b10 : 2'b01;
             req_wdata     <= wr_byte_addr[0] ? {CAPTURE_DATA, 8'h00} : {8'h00, CAPTURE_DATA};
             state         <= S_CAPW;
           end else if (ahb_req) begin
-            req_addr_word <= HADDR[16:1];
+            req_addr_word <= ahb_offset[23:1];
             ahb_addr_lsb  <= HADDR[1:0];
             state         <= S_AHBR;
           end
@@ -195,7 +196,7 @@ module audio_capture_sdram_buf #(
             avs_byteenable_r <= req_byte_en;
             avs_address_r    <= req_addr_word;
             avs_writedata_r  <= req_wdata;
-            wr_byte_addr     <= wr_byte_addr + 17'd1;
+            wr_byte_addr     <= wr_byte_addr + 24'd1;
             if (CAPTURE_LAST)
               wr_block_count <= wr_block_count + 16'd1;
             state <= S_IDLE;

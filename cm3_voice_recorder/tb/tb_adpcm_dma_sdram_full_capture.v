@@ -3,7 +3,11 @@
 module tb_adpcm_dma_sdram_full_capture;
   localparam IMA_BLOCK_ALIGN   = 256;
   localparam IMA_SAMPLES_BLOCK = 505;
+`ifdef TEN_MIN_CAPTURE
+  localparam TARGET_SAMPLES    = 9600000;
+`else
   localparam TARGET_SAMPLES    = 128000;
+`endif
   localparam EXPECTED_BLOCKS   = (TARGET_SAMPLES + IMA_SAMPLES_BLOCK - 1) / IMA_SAMPLES_BLOCK;
   localparam EXPECTED_BYTES    = EXPECTED_BLOCKS * IMA_BLOCK_ALIGN;
 

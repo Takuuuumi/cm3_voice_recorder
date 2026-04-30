@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module spi_flash_model #(
-  parameter MEM_BYTES = 65536
+  parameter MEM_BYTES = 8388608
 ) (
   input  wire SPI_SCK,
   input  wire SPI_CS_N,
@@ -108,7 +108,7 @@ module spi_flash_model #(
                 case (cmd)
                   8'h20: begin
                     if (write_enable_latch) begin
-                      sector_base = (full_addr & 24'h00f000);
+                      sector_base = (full_addr & 24'hfff000);
                       for (i = 0; i < 4096; i = i + 1) begin
                         if ((sector_base + i) < MEM_BYTES)
                           mem[sector_base + i] <= 8'hff;

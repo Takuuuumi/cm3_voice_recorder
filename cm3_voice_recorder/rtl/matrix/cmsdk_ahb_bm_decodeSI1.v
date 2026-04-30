@@ -237,8 +237,8 @@ module cmsdk_ahb_bm_decodeSI1 (
                            | ((data_out_port == 3'b001) & (trans_dec == 2'b00)))
         addr_out_port = 3'b001;  // Select Output port MI1
 
-      // Address region 0x20000000-0x2fffffff
-      else if (((decode_addr_dec >= (32'h20010000 >> 10)) & (decode_addr_dec <= (32'h2001FFFF >> 10)))
+      // SDRAM capture window 0x20010000-0x2080ffff
+      else if (((decode_addr_dec >= (32'h20010000 >> 10)) & (decode_addr_dec <= (32'h2080FFFF >> 10)))
                            | ((data_out_port == 3'b010) & (trans_dec == 2'b00)))
         addr_out_port = 3'b010;  // Select Output port MI2
 		  else

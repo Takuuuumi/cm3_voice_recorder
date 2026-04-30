@@ -1160,7 +1160,7 @@ assign hrespmi1     = {1'h0,apb_hresp};
   );
 
   //-------------------------
-  // SDRAM slave on AHB MI2 at 0x2001_0000 - 0x2001_FFFF
+  // SDRAM slave on AHB MI2 at 0x2001_0000 - 0x2080_FFFF
   //-------------------------
   ahb_sdram_slave U_AHB_SDRAM_SLAVE (
     .HCLK(CLK),

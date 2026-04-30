@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module audio_capture_dma_buf #(
-  parameter MEM_BYTES   = 65536,
+  parameter MEM_BYTES   = 8388608,
   parameter BLOCK_ALIGN = 256
 ) (
   input  wire        HCLK,
@@ -35,8 +35,8 @@ module audio_capture_dma_buf #(
   output wire        OVERFLOW
 );
 
-  localparam ADDR_W = 16;
-  localparam COUNT_W = 17;
+  localparam ADDR_W = 23;
+  localparam COUNT_W = 24;
   localparam WORDS = MEM_BYTES / 4;
   localparam WORD_ADDR_W = ADDR_W - 2;
 
