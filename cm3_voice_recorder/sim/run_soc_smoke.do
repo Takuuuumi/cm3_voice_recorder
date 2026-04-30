@@ -34,6 +34,7 @@ set rtl_files [list \
   rtl/apb_adpcm_ima.v \
   rtl/apb_spi_flash.v \
   rtl/apb_audio_dma_master.v \
+  rtl/apb_button_ctrl.v \
   rtl/ahb_sdram_slave.v \
   rtl/sdram/efifo_module.v \
   rtl/sdram/altera_sdram_tri_controller.v \

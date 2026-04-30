@@ -11,6 +11,7 @@ module minimum_top(
         ,inout  wire          SWDIO                 // SWD I/O / JTAG TMS
         ,input  wire          UART0RXD_i            // Serial input
         ,output wire          UART0TXD_o            // Transmit data output
+        ,input  wire          KEY0_N_i
         ,input  wire          I2S_SD_i
         ,output wire          I2S_SCK_o
         ,output wire          I2S_WS_o
@@ -1037,9 +1038,6 @@ assign hrespmi1     = {1'h0,apb_hresp};
   assign APBTARGEXP7PREADY  = 1'b1;
   assign APBTARGEXP7PRDATA  = 32'h0;
   assign APBTARGEXP7PSLVERR = 1'b0;
-  assign APBTARGEXP12PREADY  = 1'b1;
-  assign APBTARGEXP12PRDATA  = 32'h0;
-  assign APBTARGEXP12PSLVERR = 1'b0;
   assign APBTARGEXP13PREADY  = 1'b1;
   assign APBTARGEXP13PRDATA  = 32'h0;
   assign APBTARGEXP13PSLVERR = 1'b0;
@@ -1157,6 +1155,23 @@ assign hrespmi1     = {1'h0,apb_hresp};
     .HRESP(dma_hresp),
     .HRDATA(dma_hrdata),
     .HRUSER(dma_hruser)
+  );
+
+  //-------------------------
+  // Button status at 0x4000_C000
+  //-------------------------
+  apb_button_ctrl U_APB_BUTTON_CTRL (
+    .PCLK(CLK),
+    .PRESETn(SYSRESETn),
+    .PSEL(APBTARGEXP12PSEL),
+    .PADDR(ahb2apb_paddr[11:2]),
+    .PENABLE(ahb2apb_penable),
+    .PWRITE(ahb2apb_pwrite),
+    .PWDATA(ahb2apb_pwdata),
+    .PRDATA(APBTARGEXP12PRDATA),
+    .PREADY(APBTARGEXP12PREADY),
+    .PSLVERR(APBTARGEXP12PSLVERR),
+    .KEY0_N(KEY0_N_i)
   );
 
   //-------------------------

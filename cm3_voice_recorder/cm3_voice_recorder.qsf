@@ -28,6 +28,7 @@ set_global_assignment -name VERILOG_FILE rtl/apb_i2s_mic.v
 set_global_assignment -name VERILOG_FILE rtl/apb_adpcm_ima.v
 set_global_assignment -name VERILOG_FILE rtl/apb_spi_flash.v
 set_global_assignment -name VERILOG_FILE rtl/apb_audio_dma_master.v
+set_global_assignment -name VERILOG_FILE rtl/apb_button_ctrl.v
 set_global_assignment -name VERILOG_FILE rtl/ahb_sdram_slave.v
 set_global_assignment -name VERILOG_FILE rtl/sdram/altera_sdram_tri_controller.v
 set_global_assignment -name VERILOG_FILE rtl/sdram/efifo_module.v

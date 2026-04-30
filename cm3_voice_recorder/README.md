@@ -30,6 +30,7 @@ the DE10-Lite MAX 10 device.
 | 0x4000_9000 | IMA-ADPCM encoder with compressed-block FIFO |
 | 0x4000_A000 | SPI flash master |
 | 0x4000_B000 | Audio capture DMA buffer control |
+| 0x4000_C000 | KEY0 stop-button status |
 
 ## AHB Capture Window
 
@@ -54,6 +55,11 @@ The default UART export baud rate is 230400. Use the same baud rate in
 `receive_wav_matlab.m` and in any serial terminal used for raw WAV capture.
 At 230400 baud the 10-minute WAV stream takes about 3.5 minutes to transfer
 after recording and flash writeback complete.
+
+Pressing and releasing KEY1 resets the SoC and starts a new capture. KEY0 is
+sampled by firmware through the APB button register; pressing KEY0 during
+capture stops recording early, then firmware packages only the captured blocks
+into flash and exports that WAV over UART.
 
 For full SoC simulation, build the firmware with `SIM_SHORT_RECORD` so the
 test completes quickly. Hardware builds use `RECORD_SECONDS = 600` in

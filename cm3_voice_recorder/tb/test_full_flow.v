@@ -258,6 +258,7 @@ module test_full_flow;
      .SWDIO(SWDIO),
      .UART0RXD_i(1'b1),
      .UART0TXD_o(UART0TXD),
+     .KEY0_N_i(1'b1),
      .I2S_SD_i(i2s_sd),
      .I2S_SCK_o(i2s_sck),
      .I2S_WS_o(i2s_ws),

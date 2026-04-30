@@ -210,6 +210,7 @@ minimum_top U_MINIMUM_TOP (
         ,.SWDIO                 (GPIO[6]) //i
         ,.UART0RXD_i            (uart0_rxd) //i
         ,.UART0TXD_o            (uart0_txd) //o
+        ,.KEY0_N_i              (KEY[0])
         ,.I2S_SD_i              (i2s_sd)
         ,.I2S_SCK_o             (i2s_sck)
         ,.I2S_WS_o              (i2s_ws)

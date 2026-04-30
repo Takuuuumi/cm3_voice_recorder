@@ -8,6 +8,7 @@
 #define ADPCM_BASE        0x40009000UL
 #define SPI_BASE          0x4000A000UL
 #define DMA_BASE          0x4000B000UL
+#define BUTTON_BASE       0x4000C000UL
 #define SDRAM_BUF_BASE    0x20010000UL
 
 #define REG32(addr)       (*(volatile uint32_t *)(addr))
@@ -38,6 +39,10 @@
 #define DMA_BLOCKS        REG32(DMA_BASE + 0x08)
 #define DMA_CAPACITY      REG32(DMA_BASE + 0x0c)
 #define DMA_ALIGN         REG32(DMA_BASE + 0x10)
+
+#define BUTTON_STATUS     REG32(BUTTON_BASE + 0x00)
+#define BUTTON_CLEAR      REG32(BUTTON_BASE + 0x04)
+#define BUTTON_STOP_MASK  0x2U
 
 #define SAMPLE_RATE       16000U
 #define RECORD_SECONDS    600U
@@ -369,6 +374,16 @@ static void dma_init(void)
   DMA_CTRL = 0x7U; /* enable + clear pointers + clear overflow */
 }
 
+static void stop_button_clear(void)
+{
+  BUTTON_CLEAR = 1U;
+}
+
+static uint32_t stop_button_requested(void)
+{
+  return (BUTTON_STATUS & BUTTON_STOP_MASK) != 0U;
+}
+
 #if !ENABLE_SDRAM_DIAG
 static void make_wav_header(uint8_t *hdr, uint32_t data_bytes, uint32_t samples)
 {
@@ -421,6 +436,7 @@ int main(void)
   int stopped = 0;
 
   UartStdOutInit();
+  stop_button_clear();
 #if ENABLE_UART_LOG
   printf("CM3 voice recorder start\r\n");
 #endif
@@ -459,7 +475,9 @@ int main(void)
   i2s_start(capture_channel);
 
   while (1) {
-    if (!stopped && (I2S_COUNT >= TARGET_SAMPLES)) {
+    if (!stopped &&
+        ((I2S_COUNT >= TARGET_SAMPLES) ||
+         (stop_button_requested() && (I2S_COUNT > 0U)))) {
       i2s_stop();
       samples_done = I2S_COUNT;
       expected_blocks = (samples_done + IMA_SAMPLES_BLOCK - 1U) / IMA_SAMPLES_BLOCK;
